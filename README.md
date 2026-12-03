@@ -24,6 +24,12 @@ implementations.
   found and fixed during the migration
 - Includes 6 passing dbt data quality tests
 
+**Excel** (excel/)
+- The offer analysis rebuilt as a refreshable Excel workbook: Power Query
+  cleaning of all three files (306,534 events), XLOOKUP, COUNTIFS, a
+  PivotTable with a slicer, and a completion-rate chart
+- See excel/README.md for the steps, checks, and results
+
 ## Key findings
 
 - Discount-type offers had the highest completion rate (60.9%) among the
@@ -35,10 +41,12 @@ implementations.
 
 ## Tech stack
 
-SQL (SQLite, BigQuery), Python (Pandas), dbt, Tableau
+SQL (SQLite, BigQuery), Python (Pandas), dbt, Tableau, Excel (Power Query,
+XLOOKUP, COUNTIFS, PivotTables)
 
 ## Structure
 
 Coffee_rewards SQL.sql, Coffee Rewards Python.ipynb, Coffee_Rewards.db,
 and the Data/ folder hold the original SQL/Python/Tableau analysis.
 The dbt/ folder holds the dbt on BigQuery rebuild - see dbt/README.md.
+The excel/ folder holds the Excel workbook - see excel/README.md.
