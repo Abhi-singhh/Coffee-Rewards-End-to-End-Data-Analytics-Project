@@ -20,8 +20,8 @@ implementations: SQL/Python/Tableau, dbt on BigQuery, and Excel.
 **dbt + BigQuery** (dbt/)
 - The same transformation logic rebuilt as a tested, documented dbt
   project running on Google BigQuery
-- See dbt/README.md for the pipeline, lineage graph, and a real bug
-  found and fixed during the migration
+- Details, including a real bug found and fixed during the migration,
+  in the dbt section below
 - Includes 6 passing dbt data quality tests
 
 **Excel** (excel/)
@@ -48,8 +48,44 @@ XLOOKUP, COUNTIFS, PivotTables)
 
 Coffee_rewards SQL.sql, Coffee Rewards Python.ipynb, Coffee_Rewards.db,
 and the Data/ folder hold the original SQL/Python/Tableau analysis.
-The dbt/ folder holds the dbt on BigQuery rebuild - see dbt/README.md.
+The dbt/ folder holds the dbt on BigQuery rebuild.
 The excel/ folder holds the Excel workbook and its dashboard image.
+
+## dbt on BigQuery version (dbt/)
+
+A dbt project rebuilding the transformation layer on BigQuery, replacing
+the original ad hoc SQLite queries with tested, documented,
+version-controlled data models.
+
+**Pipeline**
+
+Raw seeds (customers, events, offers in dbt/seeds/) feed into
+stg_events.sql, which parses the raw JSON-like event log into clean
+offer_id, amount, and reward columns. That feeds into
+fct_customer_summary.sql, which produces one row per customer with total
+spend, total rewards, and a spend rank.
+
+**Notable fix**
+
+The original SQLite version parsed the reward field using manual
+substring offset math. For single-digit rewards this produced malformed
+values like "5}" - SQLite's lenient CAST() silently truncated the
+garbage and returned 5.0, masking the bug. BigQuery's stricter CAST()
+rejected these rows outright, surfacing the issue. Fixed by rewriting
+the parsing logic with REGEXP_EXTRACT, which is both more robust and
+easier to read than the original offset math.
+
+**Tests and CI**
+
+Six dbt tests run across the staging and mart layers: not_null and
+unique on primary keys, plus accepted_values on the event type column.
+All currently passing. A GitHub Actions workflow
+(.github/workflows/dbt-ci.yml) runs dbt debug, dbt seed, dbt run, and
+dbt test on every push and pull request that changes dbt/.
+
+**Stack**
+
+dbt-core, dbt-bigquery, Google BigQuery (free tier), GitHub Actions
 
 ## Excel version (excel/)
 
@@ -78,7 +114,7 @@ refreshed with one click instead of rerunning code.
    - events: split the `value` text into three typed columns, `offer_id`,
      `amount` and `reward`, then removed `value`. The reward is cut at the
      closing brace, the same field where the original SQLite substring logic
-     produced `5}` (see dbt/README.md)
+     produced `5}` (see the dbt section above)
 2. XLOOKUP: added `offer_type` to every event by looking up `offer_id` in
    the offers table
 3. COUNTIFS: counted received and completed offers per type on the summary
